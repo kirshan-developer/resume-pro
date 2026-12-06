@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useState, useEffect, useContext } from "react";
 import {
   initialData,
   emptyExperience,
@@ -6,13 +6,13 @@ import {
   emptyProject,
 } from "../data/InitialData";
 
-const ResumeContext = createContext();
+export const ResumeContext = createContext(null);
 
 export function ResumeProvider({ children }) {
-  // LocalStorage se instant data load karna
   const [resumeData, setResumeData] = useState(() => {
+    if (typeof window === "undefined") return initialData;
     try {
-      const saved = localStorage.getItem("lightning_resume_v1");
+      const saved = window.localStorage.getItem("lightning_resume_v1");
       return saved ? JSON.parse(saved) : initialData;
     } catch (err) {
       console.error("Failed to load resume data:", err);
@@ -20,16 +20,15 @@ export function ResumeProvider({ children }) {
     }
   });
 
-  // Har change par auto-save
   useEffect(() => {
+    if (typeof window === "undefined") return;
     try {
-      localStorage.setItem("lightning_resume_v1", JSON.stringify(resumeData));
+      window.localStorage.setItem("lightning_resume_v1", JSON.stringify(resumeData));
     } catch (err) {
       console.error("Failed to save resume data:", err);
     }
   }, [resumeData]);
 
-  // 1. Personal Info Update
   const updatePersonal = (field, value) => {
     setResumeData((prev) => ({
       ...prev,
@@ -37,30 +36,32 @@ export function ResumeProvider({ children }) {
     }));
   };
 
-  // 2. Skills Management
   const addSkill = (skill) => {
     const trimmed = skill.trim();
-    if (!trimmed || resumeData.skills.includes(trimmed)) return;
-    setResumeData((prev) => ({
-      ...prev,
-      skills: [...prev.skills, trimmed],
-    }));
+    if (!trimmed) return;
+
+    setResumeData((prev) => {
+      const currentSkills = prev.skills || [];
+      if (currentSkills.includes(trimmed)) return prev;
+      return { ...prev, skills: [...currentSkills, trimmed] };
+    });
   };
 
   const removeSkill = (index) => {
     setResumeData((prev) => ({
       ...prev,
-      skills: prev.skills.filter((_, i) => i !== index),
+      skills: (prev.skills || []).filter((_, i) => i !== index),
     }));
   };
 
-  // 3. Generic Array Item Handlers (Experience, Education, Projects ke liye ek hi smart logic)
   const addItem = (section) => {
     const templates = {
       experience: { ...emptyExperience, id: `exp-${Date.now()}` },
       education: { ...emptyEducation, id: `edu-${Date.now()}` },
       projects: { ...emptyProject, id: `proj-${Date.now()}` },
     };
+
+    if (!templates[section]) return;
 
     setResumeData((prev) => ({
       ...prev,
@@ -70,7 +71,8 @@ export function ResumeProvider({ children }) {
 
   const updateItem = (section, index, field, value) => {
     setResumeData((prev) => {
-      const updatedList = [...prev[section]];
+      const updatedList = [...(prev[section] || [])];
+      if (!updatedList[index]) return prev;
       updatedList[index] = { ...updatedList[index], [field]: value };
       return { ...prev, [section]: updatedList };
     });
@@ -79,14 +81,29 @@ export function ResumeProvider({ children }) {
   const removeItem = (section, index) => {
     setResumeData((prev) => ({
       ...prev,
-      [section]: prev[section].filter((_, i) => i !== index),
+      [section]: (prev[section] || []).filter((_, i) => i !== index),
     }));
   };
 
-  // 4. Reset to Default Sample Data
+  // NEW: ek hi baar me sab kuch khali kar deta hai
+  const clearAll = () => {
+    setResumeData((prev) => ({
+      ...prev,
+      personal: Object.fromEntries(
+        Object.keys(prev.personal || {}).map((key) => [key, ""])
+      ),
+      skills: [],
+      experience: [],
+      education: [],
+      projects: [],
+    }));
+  };
+
   const resetResume = () => {
     setResumeData(initialData);
-    localStorage.removeItem("lightning_resume_v1");
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("lightning_resume_v1");
+    }
   };
 
   return (
@@ -99,6 +116,7 @@ export function ResumeProvider({ children }) {
         addItem,
         updateItem,
         removeItem,
+        clearAll,
         resetResume,
       }}
     >
@@ -110,7 +128,7 @@ export function ResumeProvider({ children }) {
 export function useResume() {
   const context = useContext(ResumeContext);
   if (!context) {
-    throw new Error("useResume must be used within a ResumeProvider");
+    throw new Error("useResume must be used inside ResumeProvider");
   }
   return context;
 }

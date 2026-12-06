@@ -1,9 +1,9 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useResume } from '../context/ResumeContext';
+import { useResume } from '../Context/ResumeContext';
 import AtsTemplate from '../templates/AtsTemplate';
 
-// Heading + content ka ek section
+// Heading + content ka ek section~
 function Section({ title, children }) {
   return (
     <section className="mt-7 first:mt-0">
@@ -126,7 +126,9 @@ const TEMPLATES = [
 const A4_WIDTH = 794;
 
 export default function Preview() {
+  // FIX: hook ko call karo aur usme se resumeData nikalo
   const { resumeData } = useResume();
+
   const [selected, setSelected] = useState('creative');
   const scrollRef = useRef(null);
   const fitRef = useRef(null);

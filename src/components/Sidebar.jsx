@@ -1,31 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useResume } from '../context/ResumeContext';
+import React, { useRef, useState } from 'react';
+import { useResume } from '../Context/ResumeContext';
 
 export default function Sidebar() {
-  const { resumeData, updatePersonal, addSkill, removeSkill, addItem, updateItem, removeItem } = useResume();
+  const {
+    resumeData,
+    updatePersonal,
+    addSkill,
+    removeSkill,
+    addItem,
+    updateItem,
+    removeItem,
+    clearAll,
+  } = useResume();
   const [activeTab, setActiveTab] = useState('personal');
   const [skillInput, setSkillInput] = useState('');
 
   const [photoError, setPhotoError] = useState('');
   const scrollRef = useRef(null);
 
-  const [clearing, setClearing] = useState(false);
-
-  // Ek render mein ek cheez hatata hai, jab tak sab khali na ho jaye
-  useEffect(() => {
-    if (!clearing) return;
-    const key = Object.keys(resumeData.personal).find((k) => resumeData.personal[k]);
-    if (key) return updatePersonal(key, '');
-    if (resumeData.skills.length) return removeSkill(resumeData.skills.length - 1);
-    const section = ['experience', 'education', 'projects'].find((n) => resumeData[n]?.length);
-    if (section) return removeItem(section, resumeData[section].length - 1);
-    setClearing(false);
-  }, [clearing, resumeData]);
-
-  const clearAll = () => {
+  const handleClearAll = () => {
     if (window.confirm('Saara data aur photo mita dein? Ye wapas nahi aayega.')) {
       setSkillInput('');
-      setClearing(true);
+      clearAll();
     }
   };
 
@@ -109,15 +105,15 @@ export default function Sidebar() {
 
       {/* Tab Contents */}
       <div ref={scrollRef} className="side-scroll p-4 sm:p-6 overflow-y-auto overscroll-contain scroll-smooth flex-1 min-h-0 space-y-6">
-        
+
         {/* 1. PERSONAL TAB */}
         {activeTab === 'personal' && (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <h3 className="text-sm font-extrabold text-teal-400 uppercase tracking-wider">Personal Information</h3>
-              <button 
+              <button
                 type="button"
-                onClick={clearAll} 
+                onClick={handleClearAll}
                 className="text-[10px] bg-red-500/10 text-red-400 border border-red-500/30 px-2 py-1 rounded hover:bg-red-500/20 transition cursor-pointer"
               >
                 🧹 Clear All
@@ -239,7 +235,7 @@ export default function Sidebar() {
           <div className="space-y-4">
             <h3 className="text-sm font-extrabold text-teal-400 uppercase tracking-wider">Expertise & Skills</h3>
             <p className="text-xs text-gray-400">Type a skill and press <b className="text-teal-300">Enter</b> to add.</p>
-            
+
             <div className="flex gap-2">
               <input
                 type="text"
